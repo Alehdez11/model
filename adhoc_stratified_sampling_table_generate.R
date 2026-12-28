@@ -1,0 +1,28 @@
+#!/usr/bin/env Rscript
+library(DBI)
+library(bigrquery)
+library(tidyverse)
+source('utils.R')
+generate_index <- function(config_file='stratified_sampling_table_generate_default_config.json') {
+  cfg <- init(config_file)
+  cfg$table_name <- paste0(cfg$table_name,'_temp')
+  con <- get_bq_connection(project_id=cfg$billing_project)
+  on.exit(DBI::dbDisconnect(con),add=TRUE)
+  preflight_g2(con,cfg)
+  path <- paste0(cfg$table_name,'_g2_extract')
+  if(exists_table(con,path)) stop('Temporary table exists: ',path)
+  if(file.exists(cfg$output_file_path)) stop('Index file already exists; use a new output_file_path to preserve it.')
+  run_sql(con,cfg,'g2_extract')
+  data <- DBI::dbGetQuery(con,sprintf('SELECT trade_lob,cvtg03_tier,COUNT(*) AS n FROM `%s` GROUP BY 1,2',path))
+  data$n <- as.numeric(data$n)
+  if(!nrow(data) || sum(data$n)<=0) stop('Empty reference population')
+  data$pct <- data$n/sum(data$n)
+  data$trade_lob <- factor(data$trade_lob,levels=cfg$trade_lobs)
+  data$cvtg03_tier <- factor(data$cvtg03_tier,levels=c('Unscoreable','SubPrime','NearPrime','Prime','PrimePlus','SuperPrime'))
+  data <- dplyr::arrange(data,trade_lob,cvtg03_tier)
+  saveRDS(data,cfg$output_file_path)
+  print(data)
+  if(isTRUE(cfg$cleanup)) DBI::dbExecute(con,sprintf('DROP TABLE IF EXISTS `%s`',path))
+  invisible(data)
+}
+if(sys.nframe()==0L) { args <- commandArgs(trailingOnly=TRUE); generate_index(if(length(args)) args[1] else 'stratified_sampling_table_generate_default_config.json') }

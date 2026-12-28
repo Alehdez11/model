@@ -1,0 +1,18 @@
+{
+  "source_project": "onetruust2prd-ns1-4857-320",
+  "billing_project": null,
+  "destination_project": null,
+  "schema": "bu_frd",
+  "db_tools_path": "db_tools.R",
+  "bq_data_utils_path": "bq_data_utils.R",
+  "start_date": "2023-01-01",
+  "end_date": "2023-03-31",
+  "table_prefix": null,
+  "output_table_name": null,
+  "inquiry2subscriber_table_name": "bu_frd.inq_subscriber_rep_subscriber_mapping_index",
+  "stratified_sampling_index_file_path": "stratified_sampling_index.rds",
+  "trade_lobs": ["AUTO", "RETAIL", "CARD", "SECURED", "UNSECURED"],
+  "sample_size": 1000000,
+  "g2_use_obs_date": true,
+  "cleanup": false
+}
